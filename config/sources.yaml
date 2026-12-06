@@ -34,22 +34,54 @@ rss_feeds:
     tier: "L1"
     category_hint: "paper"
     keywords_filter: ["ai", "llm", "agent", "model", "reasoning", "enterprise"]
+  - name: "Qwen Official Blog"
+    url: "https://qwenlm.github.io/blog/index.xml"
+    tier: "L1"
+    category_hint: "model-release"
+  - name: "Meta Engineering AI"
+    url: "https://engineering.fb.com/category/ai-research/feed/"
+    tier: "L1"
+    category_hint: "model-release"
   - name: "NVIDIA Technical Blog"
     url: "https://developer.nvidia.com/blog/feed/"
     tier: "L1"
     category_hint: "framework"
     keywords_filter: ["llm", "agent", "rag", "nim", "inference", "enterprise", "ai", "tensorrt"]
 
-  # --- L3 一線工程實踐與社群策展 ---
+  # --- L2/L3 獨立模型評測、開源架構拆解與企業 AI 實戰 ---
+  - name: "Interconnects (Nathan Lambert)"
+    url: "https://www.interconnects.ai/feed"
+    tier: "L2"
+    category_hint: "model-release"
+  - name: "Ahead of AI (Sebastian Raschka)"
+    url: "https://magazine.sebastianraschka.com/feed"
+    tier: "L2"
+    category_hint: "model-release"
+  - name: "Epoch AI"
+    url: "https://epoch.ai/atom.xml"
+    tier: "L2"
+    category_hint: "governance-eval"
   - name: "Simon Willison's Weblog"
     url: "https://simonwillison.net/atom/everything/"
     tier: "L3"
     category_hint: "tool"
-    keywords_filter: ["llm", "ai", "claude", "gemini", "openai", "mcp", "agent", "model", "prompt", "skill"]
+    keywords_filter: ["llm", "ai", "claude", "gemini", "openai", "mcp", "agent", "model", "prompt", "skill", "qwen", "deepseek"]
   - name: "Latent Space"
     url: "https://latent.space/feed"
     tier: "L3"
     category_hint: "enterprise-case"
+  - name: "Chip Huyen"
+    url: "https://huyenchip.com/feed.xml"
+    tier: "L3"
+    category_hint: "enterprise-case"
+  - name: "Eugene Yan"
+    url: "https://eugeneyan.com/rss/"
+    tier: "L3"
+    category_hint: "governance-eval"
+  - name: "Lilian Weng"
+    url: "https://lilianweng.github.io/index.xml"
+    tier: "L3"
+    category_hint: "paper"
 
 # --- L1 官方與主流企業級開源專案 GitHub Releases ---
 github_releases:

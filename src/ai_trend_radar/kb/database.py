@@ -21,6 +21,8 @@ def card_to_embedding_text(card: KnowledgeCard) -> str:
         f"Deployment: {card.deployment_mode} | Maturity: {card.maturity} | License: {card.license_name or 'unknown'}",
         f"TLDR: {card.tldr_zh}",
         f"Pain Point: {card.pain_point_zh}",
+        f"Pros & Cons / Benchmarks: {card.pros_and_cons_zh}",
+        f"Scenario Shift (Before -> After): {card.scenario_shift_zh}",
         f"Enterprise Takeaway: {card.enterprise_takeaway_zh}",
         f"Use Cases: {'; '.join(card.adoption_use_cases_zh)}",
         f"Risks: {card.risks_and_governance_zh}",
@@ -67,6 +69,8 @@ class RadarDB:
                 license_name TEXT,
                 tldr_zh TEXT NOT NULL,
                 pain_point_zh TEXT NOT NULL,
+                pros_and_cons_zh TEXT NOT NULL DEFAULT '',
+                scenario_shift_zh TEXT NOT NULL DEFAULT '',
                 enterprise_takeaway_zh TEXT NOT NULL,
                 adoption_use_cases_zh TEXT NOT NULL,
                 risks_and_governance_zh TEXT NOT NULL,
@@ -111,6 +115,11 @@ class RadarDB:
             );
             """
         )
+        # Safe additive migration for existing SQLite databases
+        existing_cols = {r["name"] for r in cur.execute("PRAGMA table_info(cards)").fetchall()}
+        for col_name in ("pros_and_cons_zh", "scenario_shift_zh"):
+            if col_name not in existing_cols:
+                cur.execute(f"ALTER TABLE cards ADD COLUMN {col_name} TEXT NOT NULL DEFAULT ''")
         self.conn.commit()
 
     # --- Seen URLs ---
@@ -160,10 +169,10 @@ class RadarDB:
             INSERT INTO cards (
                 card_id, name, category, enterprise_pillars, tags, pm_score, maturity,
                 deployment_mode, primary_url, source_urls, github_repo, github_stars,
-                license_name, tldr_zh, pain_point_zh, enterprise_takeaway_zh,
-                adoption_use_cases_zh, risks_and_governance_zh, first_seen, last_updated,
-                version_notes, notion_page_id
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                license_name, tldr_zh, pain_point_zh, pros_and_cons_zh, scenario_shift_zh,
+                enterprise_takeaway_zh, adoption_use_cases_zh, risks_and_governance_zh,
+                first_seen, last_updated, version_notes, notion_page_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(card_id) DO UPDATE SET
                 name=excluded.name,
                 category=excluded.category,
@@ -179,6 +188,8 @@ class RadarDB:
                 license_name=excluded.license_name,
                 tldr_zh=excluded.tldr_zh,
                 pain_point_zh=excluded.pain_point_zh,
+                pros_and_cons_zh=CASE WHEN excluded.pros_and_cons_zh != '' THEN excluded.pros_and_cons_zh ELSE cards.pros_and_cons_zh END,
+                scenario_shift_zh=CASE WHEN excluded.scenario_shift_zh != '' THEN excluded.scenario_shift_zh ELSE cards.scenario_shift_zh END,
                 enterprise_takeaway_zh=excluded.enterprise_takeaway_zh,
                 adoption_use_cases_zh=excluded.adoption_use_cases_zh,
                 risks_and_governance_zh=excluded.risks_and_governance_zh,
@@ -202,6 +213,8 @@ class RadarDB:
                 card.license_name,
                 card.tldr_zh,
                 card.pain_point_zh,
+                card.pros_and_cons_zh,
+                card.scenario_shift_zh,
                 card.enterprise_takeaway_zh,
                 json.dumps(card.adoption_use_cases_zh, ensure_ascii=False),
                 card.risks_and_governance_zh,
@@ -212,7 +225,7 @@ class RadarDB:
             ),
         )
 
-        # Refresh FTS index row
+        # Refresh FTS index row (pack pros/cons & scenario shift into searchable fields)
         self.conn.execute("DELETE FROM cards_fts WHERE card_id = ?", (card.card_id,))
         self.conn.execute(
             """
@@ -227,8 +240,8 @@ class RadarDB:
                 " ".join(card.tags),
                 " ".join(card.enterprise_pillars),
                 card.tldr_zh,
-                card.pain_point_zh,
-                card.enterprise_takeaway_zh,
+                f"{card.pain_point_zh} {card.pros_and_cons_zh}".strip(),
+                f"{card.enterprise_takeaway_zh} {card.scenario_shift_zh}".strip(),
                 " ".join(card.adoption_use_cases_zh),
                 card.risks_and_governance_zh,
             ),
@@ -330,10 +343,10 @@ class RadarDB:
         like_params: list[str] = []
         for t in tokens[:6]:
             like_clauses.append(
-                "(name LIKE ? OR tags LIKE ? OR tldr_zh LIKE ? OR pain_point_zh LIKE ? OR enterprise_takeaway_zh LIKE ? OR adoption_use_cases_zh LIKE ?)"
+                "(name LIKE ? OR tags LIKE ? OR tldr_zh LIKE ? OR pain_point_zh LIKE ? OR pros_and_cons_zh LIKE ? OR scenario_shift_zh LIKE ? OR enterprise_takeaway_zh LIKE ? OR adoption_use_cases_zh LIKE ?)"
             )
             pat = f"%{t}%"
-            like_params.extend([pat] * 6)
+            like_params.extend([pat] * 8)
 
         if like_clauses:
             sql = f"SELECT card_id, pm_score FROM cards WHERE {' OR '.join(like_clauses)} ORDER BY pm_score DESC LIMIT ?"
@@ -405,6 +418,8 @@ class RadarDB:
             license_name=row["license_name"],
             tldr_zh=row["tldr_zh"],
             pain_point_zh=row["pain_point_zh"],
+            pros_and_cons_zh=row["pros_and_cons_zh"] if "pros_and_cons_zh" in row.keys() else "",
+            scenario_shift_zh=row["scenario_shift_zh"] if "scenario_shift_zh" in row.keys() else "",
             enterprise_takeaway_zh=row["enterprise_takeaway_zh"],
             adoption_use_cases_zh=json.loads(row["adoption_use_cases_zh"]),
             risks_and_governance_zh=row["risks_and_governance_zh"],

@@ -57,6 +57,12 @@ def save_card_markdown(kb_dir: Path, card: KnowledgeCard) -> Path:
 ## 解決的企業痛點
 {card.pain_point_zh or "（無）"}
 
+## 技術優劣勢與評測對比
+{card.pros_and_cons_zh or "（無）"}
+
+## 應用場景的變化（Before → After）
+{card.scenario_shift_zh or "（無）"}
+
 ## 企業 AI PM 視角（So What?）
 {card.enterprise_takeaway_zh or "（無）"}
 

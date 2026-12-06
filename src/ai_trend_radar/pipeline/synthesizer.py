@@ -16,7 +16,8 @@ DAILY_SYSTEM_PROMPT = """你是一位服務於企業 AI 轉型團隊的首席 AI
 2. **重點必讀（Top Must-Know）**：挑出最高分的 3~5 個項目，逐項呈現：
    - 標題（附超連結 `[名稱](URL)`）+ 評分與標籤
    - **發生什麼事（TL;DR）**
-   - **企業 PM 視角（So What?）**：對成本、架構、產品或資安的實質影響
+   - **技術優劣勢與實測對比**：明確點出「強項／亮點（含關鍵 Benchmark 或成本優勢）」與「短板／限制（跟既有主流方案相比的取捨）」
+   - **應用場景的變化（Before → After）**：這項技術解鎖了什麼過去太貴、太慢或做不到的企業應用場景？
    - **建議動作**：例如「列入 POC 候選 / 持續觀察 / 檢視現有 API 成本」
 3. **今日新收錄工具、Agent Skills 與開源動態**：條列 GitHub / MCP / Skills / 開源模型工具，註明用途、授權條款與部署模式。
 4. **一句話快訊（Quick Signals）**：其餘值得知道但不必深讀的動態（每條 1 行附連結）。
@@ -31,8 +32,8 @@ WEEKLY_SYSTEM_PROMPT = """你是一位服務於企業 AI 轉型團隊的首席 A
 報告結構要求：
 1. **本週 3 大核心趨勢主題（Trend Clusters）**：
    - 把本週多個看似分散的發布/專案串連起來，指出背後共同的產業方向（例如「企業 Agent 進入 Skills 標準化」或「開源推理模型壓低私有化 TCO」），每個主題附上對應證據與連結。
-2. **大廠模型、定價與開源格局變動**：
-   - 整理本週值得企業重新評估選型或 TCO 成本的模型版更、框架更新或架構變化。
+2. **大廠模型、評測對比與開源格局變動**：
+   - 整理本週值得企業重新評估選型的模型版更或新技術，明確對照其「技術優劣勢、關鍵實測表現、TCO 成本」以及「對企業應用場景帶來的實質變化（Before → After）」。
 3. **本週 PM 動手清單（Actionable Picks — Top 2~3）**：
    - 挑出最值得 PM 或工程師花 30 分鐘試玩的 2~3 個 Skill / MCP / 開源工具，說明「為何值得試、適用什麼企業場景、需要注意什麼資安或授權風險」。
 4. **與過去 30 天知識庫的脈絡對照**：
@@ -74,6 +75,8 @@ def synthesize_daily_report(
             "github_stars": c.github_stars,
             "tldr": c.tldr_zh,
             "pain_point": c.pain_point_zh,
+            "pros_and_cons": c.pros_and_cons_zh,
+            "scenario_shift": c.scenario_shift_zh,
             "enterprise_takeaway": c.enterprise_takeaway_zh,
             "use_cases": c.adoption_use_cases_zh,
             "risks": c.risks_and_governance_zh,
@@ -154,6 +157,8 @@ def synthesize_weekly_report(
             "deployment_mode": c.deployment_mode,
             "license": c.license_name,
             "tldr": c.tldr_zh,
+            "pros_and_cons": c.pros_and_cons_zh,
+            "scenario_shift": c.scenario_shift_zh,
             "enterprise_takeaway": c.enterprise_takeaway_zh,
             "use_cases": c.adoption_use_cases_zh,
             "risks": c.risks_and_governance_zh,

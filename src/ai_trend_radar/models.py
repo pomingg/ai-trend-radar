@@ -116,6 +116,8 @@ class KnowledgeCard(BaseModel):
     license_name: Optional[str] = None
     tldr_zh: str = ""
     pain_point_zh: str = ""
+    pros_and_cons_zh: str = ""
+    scenario_shift_zh: str = ""
     enterprise_takeaway_zh: str = ""
     adoption_use_cases_zh: list[str] = Field(default_factory=list)
     risks_and_governance_zh: str = ""

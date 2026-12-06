@@ -117,6 +117,8 @@ def answer_requirement_query(
             "url": c.primary_url,
             "tldr": c.tldr_zh,
             "pain_point": c.pain_point_zh,
+            "pros_and_cons": c.pros_and_cons_zh,
+            "scenario_shift": c.scenario_shift_zh,
             "takeaway": c.enterprise_takeaway_zh,
             "use_cases": c.adoption_use_cases_zh,
             "risks": c.risks_and_governance_zh,
