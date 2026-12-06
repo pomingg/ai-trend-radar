@@ -1,0 +1,142 @@
+# 多層資訊廣蒐清單（L1 官方一手源 / L2 開源與技能生態 / L3 社群共識與實務）
+# 可隨時增減來源，不需改動程式碼
+
+rss_feeds:
+  # --- L1 官方一手源（權重最高）---
+  - name: "OpenAI News"
+    url: "https://openai.com/news/rss.xml"
+    tier: "L1"
+    category_hint: "model-release"
+  - name: "Google DeepMind Blog"
+    url: "https://deepmind.google/blog/rss.xml"
+    tier: "L1"
+    category_hint: "model-release"
+  - name: "Google Developers Blog"
+    url: "https://developers.googleblog.com/feeds/posts/default/"
+    tier: "L1"
+    category_hint: "framework"
+    keywords_filter: ["ai", "gemini", "agent", "llm", "mcp", "model", "vertex", "gemma", "rag"]
+  - name: "Hugging Face Blog"
+    url: "https://huggingface.co/blog/feed.xml"
+    tier: "L1"
+    category_hint: "model-release"
+  - name: "AWS Machine Learning Blog"
+    url: "https://aws.amazon.com/blogs/machine-learning/feed/"
+    tier: "L1"
+    category_hint: "enterprise-case"
+  - name: "Microsoft Azure Blog"
+    url: "https://azure.microsoft.com/en-us/blog/feed/"
+    tier: "L1"
+    category_hint: "enterprise-case"
+    keywords_filter: ["ai", "copilot", "agent", "foundry", "openai", "llm", "model", "rag", "mcp"]
+  - name: "Microsoft Research Blog"
+    url: "https://www.microsoft.com/en-us/research/feed/"
+    tier: "L1"
+    category_hint: "paper"
+    keywords_filter: ["ai", "llm", "agent", "model", "reasoning", "enterprise"]
+  - name: "NVIDIA Technical Blog"
+    url: "https://developer.nvidia.com/blog/feed/"
+    tier: "L1"
+    category_hint: "framework"
+    keywords_filter: ["llm", "agent", "rag", "nim", "inference", "enterprise", "ai", "tensorrt"]
+
+  # --- L3 一線工程實踐與社群策展 ---
+  - name: "Simon Willison's Weblog"
+    url: "https://simonwillison.net/atom/everything/"
+    tier: "L3"
+    category_hint: "tool"
+    keywords_filter: ["llm", "ai", "claude", "gemini", "openai", "mcp", "agent", "model", "prompt", "skill"]
+  - name: "Latent Space"
+    url: "https://latent.space/feed"
+    tier: "L3"
+    category_hint: "enterprise-case"
+
+# --- L1 官方與主流企業級開源專案 GitHub Releases ---
+github_releases:
+  - repo: "anthropics/claude-code"
+    tier: "L1"
+    category_hint: "agent-skill"
+  - repo: "anthropics/anthropic-sdk-python"
+    tier: "L1"
+    category_hint: "framework"
+  - repo: "openai/openai-agents-python"
+    tier: "L1"
+    category_hint: "framework"
+  - repo: "modelcontextprotocol/servers"
+    tier: "L1"
+    category_hint: "mcp-tool"
+  - repo: "langchain-ai/langgraph"
+    tier: "L1"
+    category_hint: "framework"
+  - repo: "langgenius/dify"
+    tier: "L1"
+    category_hint: "enterprise-tool"
+  - repo: "infiniflow/ragflow"
+    tier: "L1"
+    category_hint: "enterprise-tool"
+  - repo: "vllm-project/vllm"
+    tier: "L1"
+    category_hint: "inference"
+  - repo: "ollama/ollama"
+    tier: "L1"
+    category_hint: "inference"
+  - repo: "BerriAI/litellm"
+    tier: "L1"
+    category_hint: "enterprise-tool"
+  - repo: "run-llama/llama_index"
+    tier: "L1"
+    category_hint: "framework"
+  - repo: "vercel/ai"
+    tier: "L1"
+    category_hint: "framework"
+  - repo: "crewAIInc/crewAI"
+    tier: "L1"
+    category_hint: "framework"
+
+# --- L2 GitHub 動態探索（避免使用括號，相容 GitHub Search API 語法）---
+github_searches:
+  - name: "Agent Skills & Claude Skills"
+    query: "agent skills in:name,description,topics stars:>20"
+    sort: "updated"
+    per_page: 10
+    tier: "L2"
+    category_hint: "agent-skill"
+  - name: "MCP Servers"
+    query: "topic:mcp-server stars:>30"
+    sort: "updated"
+    per_page: 10
+    tier: "L2"
+    category_hint: "mcp-tool"
+  - name: "Enterprise RAG & Document Parsing"
+    query: "rag enterprise OR pdf in:name,description stars:>50"
+    sort: "updated"
+    per_page: 8
+    tier: "L2"
+    category_hint: "enterprise-tool"
+  - name: "AI Agent Frameworks & Workflows"
+    query: "topic:ai-agents stars:>100"
+    sort: "updated"
+    per_page: 8
+    tier: "L2"
+    category_hint: "framework"
+  - name: "LLM Eval & Guardrails"
+    query: "llm eval OR guardrails in:name,description stars:>40"
+    sort: "updated"
+    per_page: 6
+    tier: "L2"
+    category_hint: "governance-eval"
+
+# --- L2 Hugging Face ---
+huggingface:
+  enabled: true
+  daily_papers_limit: 12
+  trending_models_limit: 12
+
+# --- L3 Hacker News（透過 Algolia API 抓高分討論與 Show HN，於本地過濾 AI 關鍵字）---
+hacker_news:
+  enabled: true
+  min_points: 60
+  limit: 20
+
+# --- L3 Reddit（Reddit 經常對未認證伺服器回傳 429，預設保留空清單，需要時可自行啟用）---
+reddit_subreddits: []

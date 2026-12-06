@@ -1,0 +1,69 @@
+name: Enterprise AI Radar (Wed & Sat)
+
+on:
+  schedule:
+    # Runs every Wednesday and Saturday at 01:00 UTC (09:00 Asia/Taipei)
+    - cron: "0 1 * * 3,6"
+  workflow_dispatch:
+    inputs:
+      hours:
+        description: "Lookback hours (default 108 to cover 3-4 day intervals)"
+        required: false
+        default: "108"
+
+permissions:
+  contents: write
+
+jobs:
+  daily-radar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Run Daily Radar pipeline
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EMAIL_PROVIDER: ${{ secrets.EMAIL_PROVIDER }}
+          EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          NOTION_API_KEY: ${{ secrets.NOTION_API_KEY }}
+          NOTION_CARDS_DB_ID: ${{ secrets.NOTION_CARDS_DB_ID }}
+          NOTION_REPORTS_DB_ID: ${{ secrets.NOTION_REPORTS_DB_ID }}
+        run: |
+          HOURS="${{ github.event.inputs.hours }}"
+          if [ -n "$HOURS" ]; then
+            ai-trend-radar run-daily --hours "$HOURS"
+          else
+            ai-trend-radar run-daily
+          fi
+
+      - name: Commit updated Knowledge Base & reports
+        run: |
+          git config user.name "ai-trend-radar-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add data/
+          if git diff --staged --quiet; then
+            echo "No Knowledge Base changes to commit."
+          else
+            git commit -m "chore(kb): daily enterprise AI radar update ($(date -u +%Y-%m-%d))"
+            git push
+          fi

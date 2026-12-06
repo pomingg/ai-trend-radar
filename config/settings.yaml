@@ -1,0 +1,75 @@
+# AI Trend Radar 核心系統設定
+
+project:
+  name: "AI Trend Radar"
+  language: "zh-TW"
+  timezone: "Asia/Taipei"
+  focus: "企業導入 AI（跨產業）— 關注大廠版更、開源模型與 TCO、Agent Skills / MCP、企業 RAG、AI 治理資安評測與落地案例"
+
+# 雙模型路由策略（Gemini + Claude 相互支援與自動 Failover）
+# 可透過 .env 覆蓋模型 ID
+llm:
+  retry:
+    max_retries: 3                  # 遇到 429 / 503 最多自動重試 3 次
+    backoff_seconds: [5, 15, 35]    # 指數退避等待秒數（若 API 有回傳建議秒數則自動尊重）
+    min_interval_seconds: 1.5       # 同家 API 連續請求間的溫和節流，主動降低 Free Tier 撞 429 機率
+
+  providers:
+    gemini:
+      fast_model: "gemini-3.5-flash-lite"
+      pro_model: "gemini-3.8-flash"
+      embedding_model: "gemini-embedding-001"
+    claude:
+      fast_model: "claude-haiku-4-5-20251001"
+      pro_model: "claude-sonnet-4-5-20250929"
+
+  # 依任務指定 Primary（首選）與 Fallback（備援），單邊限流或額度不足時自動切換
+  routing:
+    triage:
+      primary: { provider: "gemini", tier: "fast" }
+      fallback: { provider: "claude", tier: "fast" }
+    enrichment:
+      primary: { provider: "gemini", tier: "fast" }
+      fallback: { provider: "claude", tier: "pro" }
+    daily_synthesis:
+      primary: { provider: "gemini", tier: "pro" }
+      fallback: { provider: "claude", tier: "pro" }
+    weekly_synthesis:
+      primary: { provider: "claude", tier: "pro" }
+      fallback: { provider: "gemini", tier: "pro" }
+    query_rag:
+      primary: { provider: "claude", tier: "pro" }
+      fallback: { provider: "gemini", tier: "pro" }
+
+# Pipeline 參數
+pipeline:
+  daily_lookback_hours: 108         # 配合每週三/週六排程（最長間隔 4 天 = 96h），搭配去重不漏抓也不重複
+  weekly_lookback_days: 7
+  triage_batch_size: 12             # 每批次同時評分的項目數，大幅節省 Token
+  min_pm_score_for_card: 3.5        # >= 3.5 分才做深度解析並納入知識庫卡片
+  max_enrich_per_daily_run: 12      # 每日最多深度解析 12 個高分項目，控制 Token 成本
+  max_daily_highlights: 10
+  fetch_timeout_seconds: 20
+
+# 企業 AI PM 評分權重（總和 1.0）
+scoring_weights:
+  enterprise_relevance: 0.35
+  actionability: 0.25
+  impact: 0.25
+  novelty: 0.15
+
+# 知識庫路徑（相對於專案根目錄）
+storage:
+  db_path: "data/radar.db"
+  kb_dir: "data/kb"
+
+# Notion 同步設定
+notion:
+  enabled: true
+  min_score_to_sync: 3.5
+
+# Email 推送設定
+email:
+  enabled: true
+  daily_subject_prefix: "[AI Trend Radar 日報]"
+  weekly_subject_prefix: "[AI Trend Radar 週報]"
