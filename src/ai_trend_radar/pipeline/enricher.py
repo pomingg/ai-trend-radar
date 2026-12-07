@@ -136,7 +136,7 @@ def enrich_events_to_cards(
                 prompt=prompt,
                 system_prompt=ENRICH_SYSTEM_PROMPT,
                 temperature=0.15,
-                max_tokens=2048,
+                max_tokens=4096,
             )
             name = str(enriched.get("name") or event.title).strip()
             card_id = make_stable_card_id(event, name)

@@ -2,9 +2,9 @@
 
 專為 **企業 AI 導入（跨產業）AI PM** 打造的自動化市場情報系統：
 - **多層廣蒐**：L1 大廠官方 RSS / GitHub Releases、L2 GitHub Skills/MCP/Enterprise 工具與 Hugging Face、L3 Hacker News / Reddit / 一線工程部落格。
-- **Gemini + Claude 雙模型路由**：依任務自動分流（高量濾噪與向量用 Gemini；深度趨勢週報與顧問問答用 Claude），任一家觸發額度上限（429/Quota）自動備援切換。
+- **Gemini 分流與自動備援**：依任務自動分流（高量濾噪與向量用 Gemini Fast + Embedding；深度報告與顧問問答用 Gemini Pro），單一模型觸發限流（429/Quota）自動指數退避重試並切換備援模型。
 - **雙層可反查知識庫**：自動將高分項目拆解為獨立實體知識卡（`data/kb/cards/` Markdown + `data/radar.db` SQLite FTS5 與向量混合檢索），並同步至 **Notion**。
-- **全自動排程推送**：透過 **GitHub Actions** 每日 08:00 推播 HTML Email 日報、每週一 08:30 推播深度趨勢週報。
+- **全自動排程推送**：透過 **GitHub Actions** 於 **每週三、每週六台灣時間 09:00** 自動推播 HTML Email 趨勢雷達並更新知識庫（週報保留手動觸發）。
 
 ---
 
@@ -48,10 +48,8 @@ ai-trend-radar search "mcp server" --deployment self-hostable
 
 ## 2. 環境變數設定指南
 
-### A. Gemini 與 Claude API Key（雙模型互補）
-- **Gemini API Key**：前往 [Google AI Studio](https://aistudio.google.com/apikey) 建立，提供免費額度與高性價比 Flash / Embedding 模型。
-- **Anthropic (Claude) API Key**：前往 [Anthropic Console](https://console.anthropic.com/) 建立（提醒：Claude Pro/Max 網頁版訂閱與 Console API 帳單分開計費；若有 API 額度或開發者 Credits 填上即可自動啟用雙模型路由與備援）。
-- **只填其中一家也能完整運作**：系統會自動將所有任務導向已設定的那一家；兩家都填則會依 `config/settings.yaml` 最佳分工並互為備援。
+### A. Gemini API Key
+- **Gemini API Key**：前往 [Google AI Studio](https://aistudio.google.com/apikey) 建立，系統依 `config/settings.yaml` 自動在 `fast_model` / `pro_model` / `embedding_model` 間分流並互為備援。
 
 ### B. Email 推送設定（免費 Gmail SMTP）
 1. 開啟 Google 帳戶兩步驟驗證。
@@ -104,7 +102,7 @@ ai-trend-radar search "mcp server" --deployment self-hostable
 
 1. 在 GitHub 建立一個 **Private Repository**（例如 `ai-trend-radar`），將本資料夾 Push 上去。
 2. 前往 Repo 的 **Settings → Secrets and variables → Actions → New repository secret**，新增：
-   - `GEMINI_API_KEY` / `ANTHROPIC_API_KEY`
+   - `GEMINI_API_KEY`
    - `EMAIL_PROVIDER`（填 `smtp`）、`EMAIL_FROM`、`EMAIL_TO`、`SMTP_HOST`（`smtp.gmail.com`）、`SMTP_PORT`（`587`）、`SMTP_USER`、`SMTP_PASSWORD`
    - `NOTION_API_KEY`、`NOTION_CARDS_DB_ID`、`NOTION_REPORTS_DB_ID`
 3. 前往 **Actions** 分頁，手動點選 **Enterprise AI Radar (Wed & Sat) → Run workflow** 測試一次。之後系統即會於 **每週三、每週六台灣時間 09:00** 自動執行並將更新後的 `data/` 知識庫自動 Commit 回 Repo 保存！（週報 `Weekly Enterprise AI PM Brief` 保留為隨時可手動一鍵觸發）

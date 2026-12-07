@@ -110,7 +110,7 @@ def synthesize_daily_report(
         prompt=prompt,
         system_prompt=DAILY_SYSTEM_PROMPT,
         temperature=0.3,
-        max_tokens=4096,
+        max_tokens=16384,
     )
 
     themes = sorted({p for c in cards for p in c.enterprise_pillars})[:5]
@@ -193,7 +193,7 @@ def synthesize_weekly_report(
         prompt=prompt,
         system_prompt=WEEKLY_SYSTEM_PROMPT,
         temperature=0.35,
-        max_tokens=6000,
+        max_tokens=16384,
     )
 
     themes = sorted({p for c in weekly_cards for p in c.enterprise_pillars})[:6]

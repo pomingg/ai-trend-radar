@@ -91,15 +91,20 @@ def test_llm_router_automatic_failover() -> None:
     cfg = load_config(Path(__file__).resolve().parents[1])
     router = LLMRouter(cfg, sleep_fn=lambda _: None)
     router._gemini_client = MagicMock()
-    router._claude_client = MagicMock()
-    router._call_gemini = MagicMock(side_effect=RuntimeError("429 RESOURCE_EXHAUSTED"))
-    router._call_claude = MagicMock(return_value='{"ok": true}')
+    fast_model = cfg.get_model_name("gemini", "fast")
+
+    def fake_gemini(**kwargs):
+        if kwargs["model_name"] == fast_model:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+        return '{"ok": true}'
+
+    router._call_gemini = MagicMock(side_effect=fake_gemini)
 
     res = router.generate_json(task="triage", prompt="test")
     assert res == {"ok": True}
     assert router.usage.retries == 3
     assert router.usage.failovers == 1
-    assert "gemini" in router._exhausted_providers
+    assert fast_model in router._exhausted_models
 
 
 def test_llm_router_429_retry_backoff_recovers() -> None:
@@ -118,7 +123,7 @@ def test_llm_router_429_retry_backoff_recovers() -> None:
     assert res == {"recovered": True}
     assert router.usage.retries == 1
     assert router.usage.failovers == 0
-    assert "gemini" not in router._exhausted_providers
+    assert not router._exhausted_models
     assert any(d >= 12.0 for d in slept)
 
 

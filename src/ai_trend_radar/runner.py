@@ -61,7 +61,7 @@ def run_daily(
 
         # 3. Enterprise AI PM triage & scoring
         scored = triage_events(events, router, config)
-        total_llm_calls = router.usage.calls["gemini"] + router.usage.calls["claude"]
+        total_llm_calls = router.usage.calls["gemini"]
         if events and not scored and total_llm_calls == 0:
             raise RuntimeError(
                 "All LLM triage calls failed (0 successful LLM calls). "

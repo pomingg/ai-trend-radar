@@ -15,7 +15,6 @@ class AppConfig:
     settings: dict[str, Any]
     sources: dict[str, Any]
     gemini_api_key: str = ""
-    anthropic_api_key: str = ""
     github_token: str = ""
     email_provider: str = "smtp"
     email_from: str = ""
@@ -87,8 +86,6 @@ def load_config(root_dir: Path | None = None) -> AppConfig:
             "GEMINI_FAST_MODEL",
             "GEMINI_PRO_MODEL",
             "GEMINI_EMBEDDING_MODEL",
-            "CLAUDE_FAST_MODEL",
-            "CLAUDE_PRO_MODEL",
         ]
     }
 
@@ -97,7 +94,6 @@ def load_config(root_dir: Path | None = None) -> AppConfig:
         settings=settings,
         sources=sources,
         gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-        anthropic_api_key=os.getenv("ANTHROPIC_API_KEY", "").strip(),
         github_token=os.getenv("GITHUB_TOKEN", "").strip(),
         email_provider=os.getenv("EMAIL_PROVIDER", "smtp").strip().lower(),
         email_from=os.getenv("EMAIL_FROM", "").strip(),

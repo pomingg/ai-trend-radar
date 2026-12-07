@@ -14,9 +14,9 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class UsageStats:
-    calls: dict[str, int] = field(default_factory=lambda: {"gemini": 0, "claude": 0})
-    input_tokens: dict[str, int] = field(default_factory=lambda: {"gemini": 0, "claude": 0})
-    output_tokens: dict[str, int] = field(default_factory=lambda: {"gemini": 0, "claude": 0})
+    calls: dict[str, int] = field(default_factory=lambda: {"gemini": 0})
+    input_tokens: dict[str, int] = field(default_factory=lambda: {"gemini": 0})
+    output_tokens: dict[str, int] = field(default_factory=lambda: {"gemini": 0})
     failovers: int = 0
     retries: int = 0
     embedding_calls: int = 0
@@ -24,7 +24,6 @@ class UsageStats:
     def summary_str(self) -> str:
         return (
             f"Gemini(calls={self.calls['gemini']}, in={self.input_tokens['gemini']}, out={self.output_tokens['gemini']}), "
-            f"Claude(calls={self.calls['claude']}, in={self.input_tokens['claude']}, out={self.output_tokens['claude']}), "
             f"Embeddings={self.embedding_calls}, Retries={self.retries}, Failovers={self.failovers}"
         )
 
@@ -82,15 +81,14 @@ def extract_json(text: str) -> Any:
 
 
 class LLMRouter:
-    """Dual-provider LLM router (Gemini + Claude) with 429 retry/backoff and automatic failover."""
+    """Gemini LLM router with fast/pro tier routing, 429 retry/backoff, and automatic model failover."""
 
     def __init__(self, config: AppConfig, sleep_fn: Callable[[float], None] = time.sleep) -> None:
         self.config = config
         self.usage = UsageStats()
         self._sleep = sleep_fn
         self._gemini_client: Any = None
-        self._claude_client: Any = None
-        self._exhausted_providers: set[str] = set()
+        self._exhausted_models: set[str] = set()
         self._last_call_ts: dict[str, float] = {}
 
         retry_cfg = config.settings.get("llm", {}).get("retry", {})
@@ -106,14 +104,6 @@ class LLMRouter:
             except Exception as exc:  # pragma: no cover
                 logger.warning("Failed to initialize Gemini client: %s", exc)
 
-        if config.anthropic_api_key:
-            try:
-                import anthropic
-
-                self._claude_client = anthropic.Anthropic(api_key=config.anthropic_api_key)
-            except Exception as exc:  # pragma: no cover
-                logger.warning("Failed to initialize Claude client: %s", exc)
-
     def _pace_provider(self, provider: str) -> None:
         """Apply gentle spacing between consecutive calls to reduce 429 spikes."""
         if self._min_interval <= 0:
@@ -127,40 +117,40 @@ class LLMRouter:
 
     @property
     def available_providers(self) -> list[str]:
-        provs: list[str] = []
-        if self._gemini_client is not None:
-            provs.append("gemini")
-        if self._claude_client is not None:
-            provs.append("claude")
-        return provs
+        return ["gemini"] if self._gemini_client is not None else []
 
     def _resolve_candidates(self, task: str) -> list[tuple[str, str]]:
         """Return ordered (provider, model_name) pairs to try for a given task."""
+        if self._gemini_client is None:
+            return []
+
         routing = self.config.settings.get("llm", {}).get("routing", {})
         task_cfg = routing.get(
             task,
             {
                 "primary": {"provider": "gemini", "tier": "fast"},
-                "fallback": {"provider": "claude", "tier": "pro"},
+                "fallback": {"provider": "gemini", "tier": "pro"},
             },
         )
         raw_order: list[tuple[str, str]] = []
+        seen_models: set[str] = set()
         for slot in ("primary", "fallback"):
             spec = task_cfg.get(slot)
-            if spec:
-                p = spec["provider"]
-                m = self.config.get_model_name(p, spec["tier"])
-                raw_order.append((p, m))
+            if spec and spec.get("provider") == "gemini":
+                m = self.config.get_model_name("gemini", spec["tier"])
+                if m and m not in seen_models:
+                    raw_order.append(("gemini", m))
+                    seen_models.add(m)
 
-        # Ensure any available provider is included even if omitted in config
-        for p in self.available_providers:
-            if not any(existing_p == p for existing_p, _ in raw_order):
-                raw_order.append((p, self.config.get_model_name(p, "pro")))
+        # Ensure both fast and pro models are available as fallback candidates
+        for tier in ("pro", "fast"):
+            m = self.config.get_model_name("gemini", tier)
+            if m and m not in seen_models:
+                raw_order.append(("gemini", m))
+                seen_models.add(m)
 
-        # Filter to initialized providers; push rate-limited/exhausted providers to the back
-        available = [item for item in raw_order if item[0] in self.available_providers]
-        healthy = [item for item in available if item[0] not in self._exhausted_providers]
-        exhausted = [item for item in available if item[0] in self._exhausted_providers]
+        healthy = [item for item in raw_order if item[1] not in self._exhausted_models]
+        exhausted = [item for item in raw_order if item[1] in self._exhausted_models]
         return healthy + exhausted
 
     def generate_text(
@@ -170,12 +160,12 @@ class LLMRouter:
         system_prompt: str = "",
         json_mode: bool = False,
         temperature: float = 0.2,
-        max_tokens: int = 4096,
+        max_tokens: int = 8192,
     ) -> str:
         candidates = self._resolve_candidates(task)
         if not candidates:
             raise RuntimeError(
-                "No LLM provider configured. Please set GEMINI_API_KEY and/or ANTHROPIC_API_KEY in .env"
+                "Gemini provider is not configured. Please set GEMINI_API_KEY in .env"
             )
 
         last_err: Optional[Exception] = None
@@ -187,24 +177,14 @@ class LLMRouter:
             for attempt in range(self._max_retries + 1):
                 try:
                     self._pace_provider(provider)
-                    if provider == "gemini":
-                        return self._call_gemini(
-                            model_name=model_name,
-                            prompt=prompt,
-                            system_prompt=system_prompt,
-                            json_mode=json_mode,
-                            temperature=temperature,
-                            max_tokens=max_tokens,
-                        )
-                    if provider == "claude":
-                        return self._call_claude(
-                            model_name=model_name,
-                            prompt=prompt,
-                            system_prompt=system_prompt,
-                            json_mode=json_mode,
-                            temperature=temperature,
-                            max_tokens=max_tokens,
-                        )
+                    return self._call_gemini(
+                        model_name=model_name,
+                        prompt=prompt,
+                        system_prompt=system_prompt,
+                        json_mode=json_mode,
+                        temperature=temperature,
+                        max_tokens=max_tokens,
+                    )
                 except Exception as exc:
                     last_err = exc
                     if _is_retryable_error(exc) and attempt < self._max_retries:
@@ -212,8 +192,7 @@ class LLMRouter:
                         delay = _extract_retry_delay(exc, base_delay)
                         self.usage.retries += 1
                         logger.warning(
-                            "Provider %s (%s) hit rate limit/transient error (attempt %d/%d); sleeping %.1fs before retry: %s",
-                            provider,
+                            "Model %s hit rate limit/transient error (attempt %d/%d); sleeping %.1fs before retry: %s",
                             model_name,
                             attempt + 1,
                             self._max_retries,
@@ -225,13 +204,13 @@ class LLMRouter:
 
                     err_str = str(exc).lower()
                     if any(k in err_str for k in ("429", "quota", "rate limit", "resource_exhausted", "credit")):
-                        logger.warning("Provider %s exhausted after retries; deprioritizing for rest of run.", provider)
-                        self._exhausted_providers.add(provider)
+                        logger.warning("Model %s exhausted after retries; deprioritizing for rest of run.", model_name)
+                        self._exhausted_models.add(model_name)
                     else:
-                        logger.warning("Provider %s (%s) failed: %s", provider, model_name, exc)
+                        logger.warning("Model %s failed: %s", model_name, exc)
                     break
 
-        raise RuntimeError(f"All LLM providers failed for task '{task}': {last_err}")
+        raise RuntimeError(f"All Gemini models failed for task '{task}': {last_err}")
 
     def generate_json(
         self,
@@ -239,7 +218,7 @@ class LLMRouter:
         prompt: str,
         system_prompt: str = "",
         temperature: float = 0.1,
-        max_tokens: int = 4096,
+        max_tokens: int = 8192,
     ) -> Any:
         raw = self.generate_text(
             task=task,
@@ -253,9 +232,9 @@ class LLMRouter:
 
     def embed_text(self, text: str) -> Optional[list[float]]:
         """Generate dense embedding via Gemini Embedding API with 429 retry protection."""
-        if self._gemini_client is None or "gemini" in self._exhausted_providers:
-            return None
         model_name = self.config.get_model_name("gemini", "embedding") or "gemini-embedding-001"
+        if self._gemini_client is None or model_name in self._exhausted_models:
+            return None
         for attempt in range(min(self._max_retries, 2) + 1):
             try:
                 self._pace_provider("gemini")
@@ -310,39 +289,14 @@ class LLMRouter:
             self.usage.input_tokens["gemini"] += getattr(meta, "prompt_token_count", 0) or 0
             self.usage.output_tokens["gemini"] += getattr(meta, "candidates_token_count", 0) or 0
 
+        candidates = getattr(response, "candidates", None) or []
+        if candidates:
+            finish_reason = str(getattr(candidates[0], "finish_reason", "") or "")
+            if "MAX_TOKENS" in finish_reason.upper():
+                logger.warning(
+                    "Gemini model %s hit MAX_TOKENS (max_output_tokens=%d); output may be truncated!",
+                    model_name,
+                    max_tokens,
+                )
+
         return response.text or ""
-
-    def _call_claude(
-        self,
-        model_name: str,
-        prompt: str,
-        system_prompt: str,
-        json_mode: bool,
-        temperature: float,
-        max_tokens: int,
-    ) -> str:
-        effective_system = system_prompt
-        if json_mode:
-            effective_system = (
-                (effective_system + "\n\n" if effective_system else "")
-                + "Return ONLY valid JSON without markdown explanation or trailing commentary."
-            )
-
-        kwargs: dict[str, Any] = {
-            "model": model_name,
-            "max_tokens": max_tokens,
-            "temperature": temperature,
-            "messages": [{"role": "user", "content": prompt}],
-        }
-        if effective_system:
-            kwargs["system"] = effective_system
-
-        message = self._claude_client.messages.create(**kwargs)
-        self.usage.calls["claude"] += 1
-        usage = getattr(message, "usage", None)
-        if usage:
-            self.usage.input_tokens["claude"] += getattr(usage, "input_tokens", 0) or 0
-            self.usage.output_tokens["claude"] += getattr(usage, "output_tokens", 0) or 0
-
-        parts = [block.text for block in message.content if getattr(block, "type", "") == "text"]
-        return "\n".join(parts)

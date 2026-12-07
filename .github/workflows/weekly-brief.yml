@@ -36,7 +36,6 @@ jobs:
       - name: Run Weekly PM Brief
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           EMAIL_PROVIDER: ${{ secrets.EMAIL_PROVIDER }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
@@ -65,5 +64,6 @@ jobs:
             echo "No changes to commit."
           else
             git commit -m "chore(kb): weekly enterprise AI PM brief ($(date -u +%Y-W%V))"
+            git pull --rebase
             git push
           fi

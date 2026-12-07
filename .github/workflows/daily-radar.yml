@@ -32,10 +32,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -e .
 
-      - name: Run Daily Radar pipeline
+      - name: Run Wed/Sat Radar pipeline
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           EMAIL_PROVIDER: ${{ secrets.EMAIL_PROVIDER }}
           EMAIL_FROM: ${{ secrets.EMAIL_FROM }}
@@ -64,6 +63,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No Knowledge Base changes to commit."
           else
-            git commit -m "chore(kb): daily enterprise AI radar update ($(date -u +%Y-%m-%d))"
+            git commit -m "chore(kb): enterprise AI radar update ($(date -u +%Y-%m-%d))"
+            git pull --rebase
             git push
           fi

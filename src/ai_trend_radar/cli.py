@@ -143,7 +143,6 @@ def main(argv: list[str] | None = None) -> int:
                 "project_root": str(config.root_dir),
                 "llm_providers_ready": {
                     "gemini": bool(config.gemini_api_key),
-                    "claude": bool(config.anthropic_api_key),
                 },
                 "email_ready": bool(config.email_to and (config.smtp_password or config.resend_api_key)),
                 "notion_ready": bool(config.notion_api_key and (config.notion_cards_db_id or config.notion_reports_db_id)),

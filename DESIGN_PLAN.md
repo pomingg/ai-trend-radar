@@ -1,7 +1,7 @@
 # AI Trend Radar — 企業 AI 導入市場趨勢追蹤與知識庫系統（定案規格）
 
 > **專案目標**：打造一套專為 **企業 AI 導入（跨產業）AI PM** 設計的自動化市場情報與知識庫 Agent。  
-> 每日／每週透過 GitHub Actions 自動排程廣蒐全球 AI 生態動態（大廠模型版更、開源框架、GitHub Agent Skills / MCP 工具、企業落地案例），採 **Gemini + Claude 雙模型分流與自動備援** 進行高訊噪比過濾與 PM 解讀，輸出 **HTML Email 電子報** 並同步至 **Notion 知識庫**，同時在本地／Git 維護 **Markdown 實體卡片 + SQLite 混合檢索庫（FTS5 + 向量語意）**，讓未來有任何企業應用需求都能直接反查。
+> 每週三、每週六透過 GitHub Actions 自動排程廣蒐全球 AI 生態動態（大廠模型版更、獨立評測、開源框架、GitHub Agent Skills / MCP 工具、企業落地案例），採 **Gemini Fast / Pro 分流與自動備援** 進行高訊噪比過濾與 PM 解讀，輸出 **HTML Email 電子報** 並同步至 **Notion 知識庫**，同時在本地／Git 維護 **Markdown 實體卡片 + SQLite 混合檢索庫（FTS5 + 向量語意）**，讓未來有任何企業應用需求都能直接反查。
 
 ---
 
@@ -10,10 +10,10 @@
 | 維度 | 定案方案 | 設計考量 |
 |---|---|---|
 | **目標受眾與領域** | **企業導入 AI（不分企業型態）** | 評分權重聚焦於：Agentic Workflows & Skills/MCP、模型定價與私有化部署（Open-weights/On-prem）、企業知識庫與文件解析（RAG/OCR）、AI 治理與資安評測（Guardrails/Eval）、系統整合與落地 ROI |
-| **LLM 策略** | **Gemini + Claude 雙模型路由 + 自動 Failover** | 依任務分工（高量濾噪/向量用 Gemini Flash + Embedding；深度週報/顧問問答用 Claude Sonnet），若單邊觸發額度上限（429/Quota）自動無縫切換至另一家 |
-| **推播與閱讀** | **HTML Email（Gmail SMTP / Resend）+ Notion 雙資料庫同步** | 每日/每週推播精美 HTML 摘要至信箱；所有高分知識卡片與報告自動 Upsert 至 Notion（避免重複建立） |
+| **LLM 策略** | **Gemini Fast / Pro 分流 + 自動 Failover** | 依任務分工（高量濾噪/向量用 Gemini Fast + Embedding；深度報告/顧問問答用 Gemini Pro），遇 429 限流自動指數退避重試並切換另一階 Gemini 模型 |
+| **推播與閱讀** | **HTML Email（Gmail SMTP / Resend）+ Notion 雙資料庫同步** | 週三／週六自動推播精美 HTML 摘要至信箱；所有高分知識卡片與報告自動 Upsert 至 Notion（避免重複建立） |
 | **知識庫與反查** | **Markdown 卡片 + SQLite（FTS5 全文 + float32 向量）** | 零額外向量資料庫運維成本、單檔可隨 Git 備份、支援 Hybrid Search（BM25 + 語意 + Metadata 過濾）與自然語言顧問查詢 CLI |
-| **排程部署** | **GitHub Actions 自動排程優先**（亦支援本機手動執行） | 每日台灣時間 08:00 跑日報、每週一 08:30 跑週報；自動將知識庫與報告 Commit 回 Repo，電腦關機也持續運作 |
+| **排程部署** | **GitHub Actions 自動排程優先**（亦支援本機手動執行） | 每週三、每週六台灣時間 09:00 自動執行趨勢雷達並將知識庫 Commit 回 Repo（週報保留手動觸發），電腦關機也持續運作 |
 
 ---
 
@@ -27,11 +27,11 @@ flowchart TD
         L3["L3 社群與企業實務<br/>Hacker News / Reddit (LocalLLaMA, ClaudeAI, MachineLearning) / Simon Willison"]
     end
 
-    subgraph PROCESS["2. 去重與雙模型分析大腦 (Gemini + Claude Router)"]
+    subgraph PROCESS["2. 去重與 Gemini 分析大腦 (Gemini Fast/Pro Router)"]
         DEDUP["URL 正規化 + 標題語意去重 + 跨平台共振加權"]
-        TRIAGE["Enterprise PM 評分與分類 (Primary: Gemini Flash / Fallback: Claude)"]
-        ENRICH["高分項目抓 README/正文 + 深度 PM 卡片解析"]
-        SYNTH["報告合成<br/>Daily 快報 / Weekly 跨天趨勢聚類 (Primary: Claude / Fallback: Gemini Pro)"]
+        TRIAGE["Enterprise PM 評分與分類 (Primary: Gemini Fast / Fallback: Gemini Pro)"]
+        ENRICH["高分項目抓 README/正文 + 深度 PM 卡片解析（含優劣勢與場景變化）"]
+        SYNTH["報告合成<br/>Wed/Sat 快報 & Weekly 跨天趨勢聚類 (Primary: Gemini Pro / Fallback: Gemini Fast)"]
     end
 
     subgraph STORE["3. 雙層知識庫 (Local + Cloud)"]
@@ -76,8 +76,8 @@ flowchart TD
 ```text
 ai-trend-radar/
 ├── .github/workflows/
-│   ├── daily-radar.yml          # 每日自動排程（UTC 00:00 = 台灣 08:00）
-│   └── weekly-brief.yml         # 每週自動排程（週一 UTC 00:30 = 台灣 08:30）
+│   ├── daily-radar.yml          # 每週三、週六自動排程（UTC 01:00 = 台灣 09:00）
+│   └── weekly-brief.yml         # 每週深度簡報（手動觸發，可隨時啟用排程）
 ├── config/
 │   ├── settings.yaml            # 模型分流策略、評分門檻、報告設定
 │   └── sources.yaml             # L1/L2/L3 資訊源清單（隨時可增減）
@@ -85,7 +85,7 @@ ai-trend-radar/
 │   ├── config.py                # 設定載入（YAML + .env）
 │   ├── models.py                # Pydantic 結構化資料模型
 │   ├── llm/
-│   │   └── router.py            # Gemini + Claude 雙模型路由、自動 Failover、用量統計
+│   │   └── router.py            # Gemini Fast/Pro 路由、429 退避重試與自動 Failover
 │   ├── collectors/
 │   │   ├── rss_collector.py     # L1/L3 RSS & Atom 採集器
 │   │   ├── github_collector.py  # L1/L2 GitHub Releases + Search（Skills/MCP/Agents）

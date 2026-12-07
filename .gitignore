@@ -11,7 +11,11 @@ build/
 
 # Secrets & local overrides
 .env
-.env.local
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
 
 # OS / Editor
 .DS_Store

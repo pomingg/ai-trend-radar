@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ai-trend-radar"
 version = "0.1.0"
-description = "Enterprise AI PM market trend radar, multi-model analysis pipeline, and searchable knowledge base."
+description = "Enterprise AI PM market trend radar, Gemini analysis pipeline, and searchable knowledge base."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -18,7 +18,6 @@ dependencies = [
     "markdown>=3.6",
     "numpy>=1.26.0",
     "google-genai>=1.0.0",
-    "anthropic>=0.40.0",
 ]
 
 [project.optional-dependencies]

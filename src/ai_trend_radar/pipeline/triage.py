@@ -108,7 +108,7 @@ def triage_events(
                 prompt=prompt,
                 system_prompt=TRIAGE_SYSTEM_PROMPT,
                 temperature=0.1,
-                max_tokens=4096,
+                max_tokens=8192,
             )
             if isinstance(raw_list, dict):
                 raw_list = raw_list.get("items") or raw_list.get("results") or []

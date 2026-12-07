@@ -135,6 +135,6 @@ def answer_requirement_query(
         prompt=prompt,
         system_prompt=ADVISOR_SYSTEM_PROMPT,
         temperature=0.25,
-        max_tokens=3000,
+        max_tokens=8192,
     )
     return answer, cards

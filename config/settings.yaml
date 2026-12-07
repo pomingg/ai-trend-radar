@@ -6,40 +6,37 @@ project:
   timezone: "Asia/Taipei"
   focus: "企業導入 AI（跨產業）— 關注大廠版更、開源模型與 TCO、Agent Skills / MCP、企業 RAG、AI 治理資安評測與落地案例"
 
-# 雙模型路由策略（Gemini + Claude 相互支援與自動 Failover）
+# Gemini 模型路由策略（Fast / Pro 分流與跨模型自動 Failover）
 # 可透過 .env 覆蓋模型 ID
 llm:
   retry:
     max_retries: 3                  # 遇到 429 / 503 最多自動重試 3 次
     backoff_seconds: [5, 15, 35]    # 指數退避等待秒數（若 API 有回傳建議秒數則自動尊重）
-    min_interval_seconds: 1.5       # 同家 API 連續請求間的溫和節流，主動降低 Free Tier 撞 429 機率
+    min_interval_seconds: 1.5       # 連續請求間的溫和節流，主動降低 Free Tier 撞 429 機率
 
   providers:
     gemini:
       fast_model: "gemini-3.5-flash-lite"
       pro_model: "gemini-3.8-flash"
       embedding_model: "gemini-embedding-001"
-    claude:
-      fast_model: "claude-haiku-4-5-20251001"
-      pro_model: "claude-sonnet-4-5-20250929"
 
-  # 依任務指定 Primary（首選）與 Fallback（備援），單邊限流或額度不足時自動切換
+  # 依任務指定 Primary（首選）與 Fallback（備援），單一模型限流或異常時自動切換另一階 Gemini 模型
   routing:
     triage:
       primary: { provider: "gemini", tier: "fast" }
-      fallback: { provider: "claude", tier: "fast" }
+      fallback: { provider: "gemini", tier: "pro" }
     enrichment:
       primary: { provider: "gemini", tier: "fast" }
-      fallback: { provider: "claude", tier: "pro" }
+      fallback: { provider: "gemini", tier: "pro" }
     daily_synthesis:
       primary: { provider: "gemini", tier: "pro" }
-      fallback: { provider: "claude", tier: "pro" }
+      fallback: { provider: "gemini", tier: "fast" }
     weekly_synthesis:
-      primary: { provider: "claude", tier: "pro" }
-      fallback: { provider: "gemini", tier: "pro" }
+      primary: { provider: "gemini", tier: "pro" }
+      fallback: { provider: "gemini", tier: "fast" }
     query_rag:
-      primary: { provider: "claude", tier: "pro" }
-      fallback: { provider: "gemini", tier: "pro" }
+      primary: { provider: "gemini", tier: "pro" }
+      fallback: { provider: "gemini", tier: "fast" }
 
 # Pipeline 參數
 pipeline:
