@@ -205,3 +205,13 @@ def test_kb_upsert_markdown_and_hybrid_search(tmp_path: Path) -> None:
         assert "DAILY RADAR" in html and "RAGFlow" in html
     finally:
         db.close()
+
+
+def test_load_config_handles_empty_github_action_secrets(monkeypatch) -> None:
+    monkeypatch.setenv("EMAIL_PROVIDER", "")
+    monkeypatch.setenv("SMTP_HOST", "")
+    monkeypatch.setenv("SMTP_PORT", "")
+    cfg = load_config(Path(__file__).resolve().parents[1])
+    assert cfg.email_provider == "smtp"
+    assert cfg.smtp_host == "smtp.gmail.com"
+    assert cfg.smtp_port == 587
