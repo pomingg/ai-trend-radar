@@ -3,65 +3,64 @@ card_id: gh-vllm-project-vllm
 name: vLLM
 category: inference
 enterprise_pillars:
-- models-and-tco
 - ai-engineering
+- models-and-tco
 tags:
 - blackwell
+- gpu-optimization
 - inference
+- kv-cache
 - llm
+- llm-inference
+- moe
+- multimodal
 - optimization
 - pagedattention
-- self-hosting
-- tco
-- vllm
-pm_score: 4.95
+pm_score: 5.0
 maturity: production-ready
 deployment_mode: self-hostable
 license: Apache-2.0
 github_repo: vllm-project/vllm
 github_stars: 98553
-primary_url: https://github.com/vllm-project/vllm/releases/tag/v0.35.0
+primary_url: https://github.com/vllm-project/vllm/releases/tag/v0.36.0
 first_seen: '2026-12-09'
-last_updated: '2026-12-09'
+last_updated: '2026-12-26'
 ---
 
 # vLLM
 
-> **TL;DR**：vLLM 是一套高效能、記憶體省優化的大型語言模型推論與服務引擎。v0.35.0 版本全面升級，支援 NVIDIA Blackwell 與 AMD MI355X 硬體架構，並擴大支援多款全新大型與多模態模型。
+> **TL;DR**：vLLM v0.36.0 釋出重大更新，全面擴充對 Qwen4 MoE、Molmo3 多模態模型及各家硬體加速（NVIDIA、AMD、Intel）的支援，並強化 KV 快取與量化效能。
 
-- **主連結**：[https://github.com/vllm-project/vllm/releases/tag/v0.35.0](https://github.com/vllm-project/vllm/releases/tag/v0.35.0)
-- **PM 評分**：`4.95 / 5.0` | **成熟度**：`production-ready` | **部署模式**：`self-hostable` | **授權**：`Apache-2.0`
+- **主連結**：[https://github.com/vllm-project/vllm/releases/tag/v0.36.0](https://github.com/vllm-project/vllm/releases/tag/v0.36.0)
+- **PM 評分**：`5.0 / 5.0` | **成熟度**：`production-ready` | **部署模式**：`self-hostable` | **授權**：`Apache-2.0`
 
 ## 解決的企業痛點
-解決企業在自建地端或雲端 AI 時，面臨的大模型推論成本高昂、吞吐量低、記憶體碎片化（KV Cache 浪費），以及新硬體（如 Blackwell）與新穎 MoE/多模態模型支援落後的問題。
+企業在落地大型語言模型（LLM）與多模態模型時，經常面臨硬體成本高昂、吞吐量不足、模型架構更新過快導致框架支援不及，以及異質硬體（如 AMD/Intel）部署困難等痛點。
 
 ## 技術優劣勢與評測對比
-優勢：
-1. PagedAttention 專利技術大幅提升記憶體使用效率與高吞吐量。
-2. 支援連續批次處理（Continuous Batching）、前綴快取（Prefix Caching）與分散式推論（Disaggregated Prefill/Decode）。
-3. 支援超過 200 種模型架構及多種量化格式（FP8、INT8/4、GGUF 等）。
-4. 提供 OpenAI 相容 API 與多 LoRA 支援。
-劣勢/限制：
-1. 針對特定最新硬體（如 Blackwell、AMD MI355X）需要精細的依賴與驅動配合。
-2. 隨著功能繁雜與支援硬體增加，編譯與依賴管理門檻依然偏高。
+技術優勢：1. 整合超過 1,000 次提交，原生支援 Qwen4 MoE 與 Molmo3 多模態。2. 引入 Hopper SM90 的 Native FP8-KV 與 NVFP4 記憶體優化，大幅降低記憶體開銷。3. 支援 NVIDIA、AMD ROCm、Intel XPU 等多元硬體與 FlashAttention 4。劣勢/限制：版本迭代頻繁，需注意自架環境中的核心依賴與相容性維護。
 
 ## 應用場景的變化（Before → After）
-應用場景的變化（Before → After）：過去企業自架開源大模型常因記憶體利用率低而導致 GPU 成本過高、吞吐量瓶頸明顯，且難以順暢部署最新架構（如 DeepSeek、多模態、MoE）；現在透過 vLLM 0.35.0，企業能以極高性價比在最新硬體（如 NVIDIA Blackwell、AMD MI355X）上直接部署高階 MoE 與多模態模型，實現企業級高併發生成式 AI 應用。
+應用場景的變化（Before → After）：過去企業難以在非 NVIDIA 晶片或混合硬體環境下高效運行最新的 MoE 與多模態模型，且 KV Cache 消耗龐大；此版本讓企業能以更低的硬體成本、透過標準化 OpenAI/Anthropic API 輕鬆部署多模態與高階 MoE 應用。
 
 ## 企業 AI PM 視角（So What?）
-對 AI PM 的啟發：vLLM 已成為企業自建 LLM 推論的事實標準（De facto standard）。在產品選型上，優先採用 vLLM 作為地端或私有雲推論後端，能大幅降低 TCO（總擁有成本），並無縫銜接最新的開源與閉源架構生態。
+對 AI PM 的啟發（So What?）：此版本強化的硬體相容性與記憶體量化技術（如 NVFP4/FP8 KV），可顯著降低 TCO（總擁有成本）。建議團隊在評估自架大模型推理服務時，優先導入 vLLM 以加速多模態與 MoE 落地。
 
 ## 建議應用場景
+- 企業內部多模態文件與影像辨識系統
+- 高吞吐量的客戶服務對話機器人（基於 Qwen4 MoE）
+- 跨硬體平台（NVIDIA/AMD/Intel）的企業級 LLM 推理集群
 - 企業內部私有雲的高併發 LLM 聊天機器人與客服系統
 - 大規模文件檢索增強生成（RAG）與文本向量化服務
-- 多模態（語音、視覺、文本）AI 智慧助理與自動化工作流
 
 ## 導入風險與治理提醒
-需注意底層硬體驅動（CUDA/ROCm）與 Python 運行環境升級（v0.35.0 預設改為 Python 3.14）可能帶來的相容性風險；同時企業導入時須評估開源授權（Apache-2.0）與資安防護機制（如配合 Guardrails 模型）。
+需注意開源專案版本快速迭代帶來的升級維護成本，以及異質硬體驅動程式與底層優化核心（如 FlashAttention）的相容性測試。
 
 ## 版本與追蹤歷史
 - 2026-12-09: v0.35.0 發布，支援 NVIDIA Blackwell、AMD MI355X、Python 3.14，並擴大支援 Kimi K3.1 Pro、DeepSeek-V4.1 等多款新模型。
+- 2026-12-26: v0.36.0 支援 Qwen4 MoE、Molmo3 多模態及多硬體 FP8/NVFP4 KV 快取優化。
 
 ## 參考來源
 - https://github.com/vllm-project/vllm/releases/tag/v0.35.0
 - https://github.com/vllm-project/vllm
+- https://github.com/vllm-project/vllm/releases/tag/v0.36.0
